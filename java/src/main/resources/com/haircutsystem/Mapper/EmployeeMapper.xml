@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd" >
+<mapper namespace="com.haircutsystem.Mapper.EmployeeMapper">
+
+    <resultMap id="UserFindEmp" type="com.haircutsystem.Pojo.Employee">
+        <id column="work_id" property="workId"/>
+        <result column="store_id" property="storeId"/>
+        <result column="work_name" property="workName"/>
+        <result column="work_gender" property="workGender"/>
+        <collection property="busyTimeList" ofType="com.haircutsystem.Pojo.BusyTime">
+            <result property="beginTime" column="begin_time"/>
+            <result property="endTime" column="end_time"/>
+        </collection>
+    </resultMap>
+    <select id="getEmpByUser" resultMap="UserFindEmp">
+        select emp.work_id, emp.store_id, emp.work_name, emp.work_gender, ord.begin_time, ord.end_time
+        from employee emp
+        <if test="serveId != null">
+            inner join work_serve ws on emp.work_id=ws.work_id and ws.serve_id=#{serveId}
+        </if>
+        left join orders ord on ord.store_id=emp.store_id and #{date}=date(ord.begin_time)
+        left join order_serve os on os.order_id=ord.order_id and os.work_id=emp.work_id
+        where emp.store_id=#{storeId}
+    </select>
+
+</mapper>
