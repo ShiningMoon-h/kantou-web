@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd" >
+<mapper namespace="com.haircutsystem.Mapper.StorePicturesMapper">
+
+    <insert id="uploadStorePictures">
+        <!-- 获取并锁定当前用户的最大cnt值 -->
+        <selectKey keyProperty="newCnt" order="BEFORE" resultType="int">
+            SELECT COALESCE(MAX(cnt), 0) + 1
+            FROM avatar
+            WHERE id = #{storeId} AND type = 5
+            FOR UPDATE
+        </selectKey>
+
+        <!-- 插入数据，使用变量生成递增的cnt -->
+        INSERT INTO avatar(type, id, cnt, url)
+        SELECT
+        5 AS type,
+        #{storeId} AS id,
+        @cnt := @cnt + 1 AS cnt,
+        urls.url
+        FROM
+        (SELECT @cnt := #{newCnt} - 1) AS init,  <!-- 初始化变量为newCnt-1 -->
+        (
+        <foreach collection="urls" item="url" separator=" UNION ALL ">
+            SELECT #{url} AS url
+        </foreach>
+        ) AS urls;
+    </insert>
+
+    <delete id="deleteStorePictures">
+        delete from avatar where url in
+        <foreach collection="urls" item="url" open="(" separator="," close=")">
+            #{url}
+        </foreach>
+    </delete>
+
+</mapper>

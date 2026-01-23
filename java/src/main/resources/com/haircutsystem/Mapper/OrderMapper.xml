@@ -1,0 +1,81 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd" >
+<mapper namespace="com.haircutsystem.Mapper.OrderMapper">
+
+
+    <resultMap id="orders" type="com.haircutsystem.Pojo.Orders">
+        <id property="orderId" column="order_id"/>
+        <result property="storeId" column="store_id"/>
+        <result property="orderPrice" column="order_price"/>
+        <result property="beginTime" column="begin_time"/>
+        <result property="endTime" column="end_time"/>
+        <result property="userId" column="user_id"/>
+        <result property="isPreorder" column="is_preorder"/>
+
+        <result property="workName" column="work_name"/>
+        <result property="serveName" column="serve_name"/>
+        <result property="serveId" column="serve_id"/>
+        <result property="workId" column="work_id"/>
+
+    </resultMap>
+
+    <select id="getOrdByBoss" resultMap="orders">
+        SELECT
+        o.order_id,
+        o.store_id,
+        o.order_price,
+        o.begin_time,
+        o.end_time,
+        o.user_id,
+        o.is_preorder,
+        os.serve_id,
+        s.serve_name,
+        e.work_id,
+        e.work_name
+        FROM orders o
+        JOIN order_serve os ON o.order_id = os.order_id
+        JOIN serve s ON os.serve_id = s.serve_id
+        JOIN employee e ON os.work_id = e.work_id  <!-- 直接关联employee -->
+        WHERE o.store_id = #{storeId}
+        <choose>
+            <when test="isPreorder == 0">
+                AND o.is_preorder = 0  <!-- 非预约订单 -->
+            </when>
+            <when test="isPreorder == 1">
+                AND o.is_preorder = 1  <!-- 预约订单 -->
+            </when>
+            <!-- 其他情况不添加条件 -->
+        </choose>
+        ORDER BY o.begin_time DESC  <!-- 默认按时间降序 -->
+    </select>
+
+    <select id="getOrdByEmp" resultMap="orders">
+        SELECT
+        o.order_id,
+        o.store_id,
+        o.order_price,
+        o.begin_time,
+        o.end_time,
+        o.user_id,
+        o.is_preorder,
+        os.serve_id,
+        s.serve_name,
+        e.work_id,
+        e.work_name
+        FROM orders o
+        JOIN order_serve os ON o.order_id = os.order_id
+        JOIN serve s ON os.serve_id = s.serve_id
+        JOIN employee e ON os.work_id = e.work_id
+        WHERE
+        os.work_id=#{workId}
+        <if test="isPreorder == 1 or isPreorder == 0">
+            AND o.is_preorder = #{isPreorder}
+        </if>
+    </select>
+
+    <select id="getPreOrdIdByServeId" resultType="java.lang.Integer">
+        select orders.order_id from orders inner join order_serve on orders.order_id=order_serve.order_id and serve_id=#{serveId}
+        where is_preorder=1;
+    </select>
+
+</mapper>
